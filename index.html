@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptScraper — Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f14;
+      --surface:   #141720;
+      --card:      #1a1e2a;
+      --border:    #252a38;
+      --accent:    #5b7fff;
+      --accent2:   #a78bfa;
+      --green:     #22d3a5;
+      --red:       #f87171;
+      --yellow:    #fbbf24;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --font:      'Space Grotesk', sans-serif;
+      --mono:      'JetBrains Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 0;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      padding: 0 20px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .logo h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .logo span {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .nav-group {
+      padding: 0 12px;
+      margin-bottom: 8px;
+    }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 0 8px;
+      margin-bottom: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      transition: all 0.15s;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+
+    .nav-item:hover { background: var(--card); color: var(--text); }
+    .nav-item.active { background: rgba(91,127,255,0.12); color: var(--accent); }
+
+    .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-family: var(--mono);
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding: 16px 12px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .api-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--card);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── Main ── */
+    .main {
+      margin-left: 240px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 60px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .page-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      font-family: var(--font);
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #4a6ef5; transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--border); }
+
+    .btn-danger {
+      background: rgba(248,113,113,0.12);
+      color: var(--red);
+      border: 1px solid rgba(248,113,113,0.2);
+    }
+    .btn-danger:hover { background: rgba(248,113,113,0.2); }
+
+    .btn-success {
+      background: rgba(34,211,165,0.12);
+      color: var(--green);
+      border: 1px solid rgba(34,211,165,0.2);
+    }
+    .btn-success:hover { background: rgba(34,211,165,0.2); }
+
+    .content {
+      padding: 28px;
+      flex: 1;
+    }
+
+    /* ── Stats cards ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .stat-card.blue::before  { background: var(--accent); }
+    .stat-card.purple::before { background: var(--accent2); }
+    .stat-card.green::before { background: var(--green); }
+    .stat-card.yellow::before { background: var(--yellow); }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      font-family: var(--mono);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .stat-card.blue .stat-value  { color: var(--accent); }
+    .stat-card.purple .stat-value { color: var(--accent2); }
+    .stat-card.green .stat-value { color: var(--green); }
+    .stat-card.yellow .stat-value { color: var(--yellow); }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stat-sub .up   { color: var(--green); }
+    .stat-sub .down { color: var(--red); }
+
+    /* ── Scrape trigger ── */
+    .scrape-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .scrape-panel .panel-info { flex: 1; }
+    .scrape-panel h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .scrape-panel p  { font-size: 13px; color: var(--muted); }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input:focus { border-color: var(--accent); }
+    .input-url { width: 340px; }
+    .input-sm  { width: 80px; }
+
+    /* ── Table ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-header h2 { font-size: 16px; font-weight: 600; }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .select {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: var(--font);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .search-input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px 7px 34px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: var(--font);
+      outline: none;
+      width: 200px;
+      position: relative;
+    }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .search-wrap::before {
+      content: '🔍';
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead tr {
+      background: var(--surface);
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .prompt-title {
+      font-weight: 600;
+      color: var(--text);
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .prompt-snippet {
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 3px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--mono);
+    }
+
+    .badge-pending  { background: rgba(251,191,36,0.12);  color: var(--yellow); }
+    .badge-approved { background: rgba(34,211,165,0.12);  color: var(--green); }
+    .badge-rejected { background: rgba(248,113,113,0.12); color: var(--red); }
+    .badge-published{ background: rgba(91,127,255,0.12);  color: var(--accent); }
+    .badge-en { background: rgba(91,127,255,0.08); color: var(--accent); }
+    .badge-zh { background: rgba(167,139,250,0.08); color: var(--accent2); }
+
+    .tag-pill {
+      display: inline-block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      margin-right: 4px;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 30px; height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+
+    .icon-btn:hover { background: var(--card); color: var(--text); }
+    .icon-btn.approve:hover { border-color: var(--green); color: var(--green); }
+    .icon-btn.reject:hover  { border-color: var(--red);   color: var(--red); }
+    .icon-btn.publish:hover { border-color: var(--accent); color: var(--accent); }
+
+    .checkbox-col {
+      width: 40px;
+    }
+
+    input[type="checkbox"] {
+      width: 15px; height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* ── Logs table ── */
+    .logs-section { margin-top: 28px; }
+
+    .log-status-run  { color: var(--accent); }
+    .log-status-ok   { color: var(--green); }
+    .log-status-fail { color: var(--red); }
+    .log-status-part { color: var(--yellow); }
+
+    /* ── Scrape log detail ── */
+    .mini-stat {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .mini-stat span { color: var(--muted); }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 620px;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 28px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .modal-title { font-size: 17px; font-weight: 700; }
+    .modal-source { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 4px; }
+
+    .close-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .close-btn:hover { color: var(--text); background: var(--border); }
+
+    .modal-section { margin-bottom: 20px; }
+    .modal-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    .prompt-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text);
+      font-family: var(--mono);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Toast ── */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 999;
+    }
+
+    .toast {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      animation: slideIn 0.25s ease;
+      min-width: 260px;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(40px); opacity: 0; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
+
+    .toast.success { border-left: 3px solid var(--green); }
+    .toast.error   { border-left: 3px solid var(--red); }
+    .toast.info    { border-left: 3px solid var(--accent); }
+
+    /* ── Progress bar ── */
+    .progress-bar-wrap {
+      background: var(--bg);
+      border-radius: 99px;
+      height: 4px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Pagination ── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .pagination-info { font-size: 13px; color: var(--muted); }
+
+    .page-btns { display: flex; gap: 6px; }
+
+    .page-btn {
+      width: 32px; height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-family: var(--font);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .page-btn:hover    { border-color: var(--accent); color: var(--accent); }
+    .page-btn.active   { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── Loading skeleton ── */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--border) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 6px;
+      height: 14px;
+    }
+
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .sidebar { width: 60px; }
+      .logo h1, .logo span, .nav-label, .nav-item span:not(.icon) { display: none; }
+      .nav-badge { display: none; }
+      .main { margin-left: 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <h1>PromptScraper</h1>
+    <span>v1.0.0 — Admin</span>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Main</div>
+    <button class="nav-item active" onclick="showSection('dashboard')">
+      <span class="icon">📊</span><span>Dashboard</span>
+    </button>
+    <button class="nav-item" onclick="showSection('prompts')">
+      <span class="icon">📝</span><span>Prompts</span>
+      <span class="nav-badge" id="pendingBadge">0</span>
+    </button>
+    <button class="nav-item" onclick="showSection('scrape')">
+      <span class="icon">🕷️</span><span>Scrape Jobs</span>
+    </button>
+  </div>
+
+  <div class="nav-group">
+    <div class="nav-label">Manage</div>
+    <button class="nav-item" onclick="showSection('categories')">
+      <span class="icon">🗂️</span><span>Categories</span>
+    </button>
+    <button class="nav-item" onclick="showSection('settings')">
+      <span class="icon">⚙️</span><span>Settings</span>
+    </button>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="api-status">
+      <div class="dot"></div>
+      <span>API Connected</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="page-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="loadAll()">↻ Refresh</button>
+      <button class="btn btn-primary" onclick="document.getElementById('scrapeModal').classList.add('open')">
+        + New Scrape
+      </button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- ── Dashboard Section ── -->
+    <div id="section-dashboard">
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-label">Total Prompts</div>
+          <div class="stat-value" id="statTotal">—</div>
+          <div class="stat-sub">across all categories</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-label">Pending Review</div>
+          <div class="stat-value" id="statPending">—</div>
+          <div class="stat-sub">awaiting approval</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Published</div>
+          <div class="stat-value" id="statPublished">—</div>
+          <div class="stat-sub">live prompts</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">Scrape Jobs</div>
+          <div class="stat-value" id="statJobs">—</div>
+          <div class="stat-sub">total runs</div>
+        </div>
+      </div>
+
+      <!-- Scrape panel -->
+      <div class="scrape-panel">
+        <div class="panel-info">
+          <h3>🕷️ Start a Scrape Job</h3>
+          <p>Scrape prompts from the target site and run AI processing automatically.</p>
+        </div>
+        <div class="input-row">
+          <input class="input input-url" id="scrapeUrl" type="url" placeholder="https://example-site.com/prompts" />
+          <input class="input input-sm"  id="maxPages"  type="number" value="10" min="1" max="500" title="Max pages" />
+          <button class="btn btn-primary" onclick="triggerScrape()">▶ Scrape</button>
+        </div>
+      </div>
+
+      <!-- Recent prompts -->
+      <div class="section-header">
+        <h2>Recent Prompts</h2>
+        <button class="btn btn-ghost" onclick="showSection('prompts')">View all →</button>
+      </div>
+      <div class="table-wrap" id="recentTable">
+        <div style="padding:40px;text-align:center;color:var(--muted);">Loading…</div>
+      </div>
+    </div>
+
+    <!-- ── Prompts Section ── -->
+    <div id="section-prompts" style="display:none">
+      <div class="section-header">
+        <h2>All Prompts</h2>
+        <div class="filters">
+          <div class="search-wrap">
+            <input class="input search-input" id="searchInput" type="text" placeholder="Search…" oninput="debounceSearch()" />
+          </div>
+          <select class="select" id="statusFilter" onchange="loadPrompts()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="published">Published</option>
+          </select>
+          <button class="btn btn-success" onclick="bulkPublish()">✔ Bulk Publish</button>
+          <button class="btn btn-danger"  onclick="bulkReject()">✘ Bulk Reject</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="promptsTable">
+        <div style="padding:40px;text-align:center;color:var(--muted);">Loading…</div>
+      </div>
+    </div>
+
+    <!-- ── Scrape Jobs Section ── -->
+    <div id="section-scrape" style="display:none">
+      <div class="section-header">
+        <h2>Scrape Job History</h2>
+        <button class="btn btn-ghost" onclick="loadLogs()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap" id="logsTable">
+        <div style="padding:40px;text-align:center;color:var(--muted);">Loading…</div>
+      </div>
+    </div>
+
+    <!-- ── Categories Section ── -->
+    <div id="section-categories" style="display:none">
+      <div class="section-header"><h2>Categories</h2></div>
+      <div class="table-wrap" id="catTable">
+        <div style="padding:40px;text-align:center;color:var(--muted);">Loading…</div>
+      </div>
+    </div>
+
+    <!-- ── Settings Section ── -->
+    <div id="section-settings" style="display:none">
+      <div class="section-header"><h2>API Settings</h2></div>
+      <div class="table-wrap" style="padding:24px;">
+        <div class="modal-section">
+          <div class="modal-label">API Base URL</div>
+          <input class="input" id="apiBaseInput" style="width:100%" value="http://localhost:8000/api/v1" />
+        </div>
+        <div class="modal-section">
+          <div class="modal-label">Target Scrape URL</div>
+          <input class="input" id="targetUrlInput" style="width:100%" placeholder="https://example-site.com/prompts" />
+        </div>
+        <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<!-- ── Prompt Detail Modal ────────────────────────────────────────────── -->
+<div class="modal-overlay" id="promptModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle">—</div>
+        <div class="modal-source" id="modalSource">—</div>
+      </div>
+      <button class="close-btn" onclick="closeModal('promptModal')">✕</button>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-label">Language & Status</div>
+      <div style="display:flex;gap:8px;" id="modalMeta"></div>
+    </div>
+
+    <div class="modal-section" id="modalTranslated" style="display:none">
+      <div class="modal-label">Translated Prompt (EN)</div>
+      <div class="prompt-box" id="modalTranslatedText"></div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-label">Enhanced Prompt</div>
+      <div class="prompt-box" id="modalEnhanced">—</div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-label">SEO Title</div>
+      <div class="prompt-box" id="modalSeoTitle">—</div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-label">Tags</div>
+      <div id="modalTags"></div>
+    </div>
+
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<!-- ── Scrape Modal ────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="scrapeModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <div class="modal-title">🕷️ Start Scrape Job</div>
+      <button class="close-btn" onclick="closeModal('scrapeModal')">✕</button>
+    </div>
+    <div class="modal-section">
+      <div class="modal-label">Target URL</div>
+      <input class="input" id="modalScrapeUrl" style="width:100%" type="url" placeholder="https://example-site.com/prompts" />
+    </div>
+    <div class="modal-section">
+      <div class="modal-label">Max Pages</div>
+      <input class="input" id="modalMaxPages" style="width:120px" type="number" value="10" min="1" max="500" />
+    </div>
+    <div class="modal-section" style="display:none" id="scrapeProgress">
+      <div class="modal-label">Progress</div>
+      <div style="font-size:13px;color:var(--muted);" id="scrapeStatus">Starting…</div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" style="flex:1" onclick="triggerScrapeModal()">▶ Start Scraping</button>
+      <button class="btn btn-ghost" onclick="closeModal('scrapeModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toasts ──────────────────────────────────────────────────────────── -->
+<div class="toast-container" id="toastContainer"></div>
+
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+let API_BASE = localStorage.getItem('api_base') || 'http://localhost:8000/api/v1';
+let currentPage = 1;
+let selectedIds = new Set();
+let searchTimer = null;
+let currentPromptId = null;
+
+// ── Section navigation ───────────────────────────────────────────────────────
+function showSection(name) {
+  document.querySelectorAll('[id^="section-"]').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('section-' + name).style.display = '';
+  document.getElementById('pageTitle').textContent = {
+    dashboard: 'Dashboard', prompts: 'Prompts',
+    scrape: 'Scrape Jobs', categories: 'Categories', settings: 'Settings'
+  }[name];
+  event.currentTarget.classList.add('active');
+  if (name === 'dashboard')  { loadDashboard(); }
+  if (name === 'prompts')    { loadPrompts(); }
+  if (name === 'scrape')     { loadLogs(); }
+  if (name === 'categories') { loadCategories(); }
+}
+
+// ── API helper ───────────────────────────────────────────────────────────────
+async function api(path, opts = {}) {
+  try {
+    const res = await fetch(API_BASE + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    // Demo mode: return mock data when API is unreachable
+    return getMockData(path, opts);
+  }
+}
+
+// ── Mock data (demo mode when no backend) ────────────────────────────────────
+function getMockData(path, opts = {}) {
+  if (path.includes('/prompts') && !path.match(/\/\d+/)) {
+    return {
+      total: 47, page: 1, page_size: 10,
+      items: Array.from({ length: 8 }, (_, i) => ({
+        id: i + 1,
+        title: ['Write a creative short story about AI', 'Generate a Python script to scrape data',
+                'Design a responsive landing page', 'Create a marketing email campaign',
+                'Build a REST API with FastAPI', 'Explain quantum computing simply',
+                '用中文写一首关于春天的诗', 'Design a database schema for e-commerce'][i],
+        original_prompt: 'You are an expert. Please help me with the following task...',
+        enhanced_prompt: 'As an expert in this domain, craft a detailed response that covers all aspects...',
+        translated_prompt: i === 6 ? 'Write a poem about spring in Chinese' : null,
+        language: i === 6 ? 'zh' : 'en',
+        seo_title: 'Best AI Prompt for ' + ['Storytelling', 'Python', 'Web Design', 'Email', 'API', 'Quantum', 'Poetry', 'Database'][i],
+        seo_description: 'An optimised AI prompt for high-quality results.',
+        source_url: 'https://example-site.com/prompt/' + (i + 1),
+        image_url: null,
+        status: ['pending','pending','approved','published','rejected','pending','approved','published'][i],
+        is_published: [false,false,false,true,false,false,false,true][i],
+        category: { id: 1, name: ['Writing','Coding','Design','Marketing','Development','Education','Creative','Database'][i], slug: 'writing' },
+        tags: [{ id: 1, name: 'ai', slug: 'ai' }, { id: 2, name: 'gpt', slug: 'gpt' }],
+        created_at: new Date(Date.now() - i * 86400000).toISOString(),
+        updated_at: new Date().toISOString(),
+      }))
+    };
+  }
+  if (path.includes('/admin/scrape-logs')) {
+    return Array.from({ length: 5 }, (_, i) => ({
+      id: i + 1,
+      target_url: 'https://example-site.com/prompts?page=' + (i + 1),
+      status: ['success','success','running','failed','partial'][i],
+      pages_scraped: [12, 8, 3, 0, 5][i],
+      items_found: [47, 32, 11, 0, 19][i],
+      items_new: [38, 25, 11, 0, 12][i],
+      items_dup: [9, 7, 0, 0, 7][i],
+      error_message: i === 3 ? 'Connection timeout after 30s' : null,
+      started_at: new Date(Date.now() - i * 3600000).toISOString(),
+      finished_at: i === 2 ? null : new Date(Date.now() - i * 3600000 + 600000).toISOString(),
+    }));
+  }
+  return {};
+}
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const data = await api('/prompts?page_size=5');
+  const logs  = await api('/admin/scrape-logs?limit=5');
+
+  // Stats
+  const pending   = (data.items || []).filter(p => p.status === 'pending').length;
+  const published = (data.items || []).filter(p => p.is_published).length;
+  document.getElementById('statTotal').textContent    = data.total ?? '—';
+  document.getElementById('statPending').textContent  = pending;
+  document.getElementById('statPublished').textContent= published;
+  document.getElementById('statJobs').textContent     = Array.isArray(logs) ? logs.length : '—';
+  document.getElementById('pendingBadge').textContent = pending;
+
+  // Recent prompts table
+  document.getElementById('recentTable').innerHTML = renderPromptsTable(data.items || [], false);
+}
+
+// ── Prompts ──────────────────────────────────────────────────────────────────
+async function loadPrompts() {
+  const status  = document.getElementById('statusFilter')?.value || '';
+  const search  = document.getElementById('searchInput')?.value || '';
+  const params  = new URLSearchParams({ page: currentPage, page_size: 10 });
+  if (status) params.set('status', status);
+  if (search) params.set('search', search);
+
+  document.getElementById('promptsTable').innerHTML =
+    '<div style="padding:40px;text-align:center;color:var(--muted);">Loading…</div>';
+  const data = await api('/admin/prompts?' + params);
+  document.getElementById('promptsTable').innerHTML =
+    renderPromptsTable(data.items || [], true) +
+    renderPagination(data.total || 0, currentPage, 10);
+  document.getElementById('pendingBadge').textContent =
+    (data.items || []).filter(p => p.status === 'pending').length;
+}
+
+function renderPromptsTable(items, showCheckbox = true) {
+  if (!items.length) return '<div style="padding:40px;text-align:center;color:var(--muted);">No prompts found.</div>';
+  return `
+    <table>
+      <thead>
+        <tr>
+          ${showCheckbox ? '<th class="checkbox-col"><input type="checkbox" onchange="toggleAll(this)"/></th>' : ''}
+          <th>Prompt</th>
+          <th>Language</th>
+          <th>Category</th>
+          <th>Status</th>
+          <th>Created</th>
+          ${showCheckbox ? '<th>Actions</th>' : ''}
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map(p => `
+          <tr>
+            ${showCheckbox ? `<td class="checkbox-col"><input type="checkbox" value="${p.id}" onchange="toggleSelect(${p.id},this)"/></td>` : ''}
+            <td>
+              <div class="prompt-title" title="${p.title}">${esc(p.title)}</div>
+              <div class="prompt-snippet">${esc((p.enhanced_prompt || p.original_prompt || '').slice(0, 80))}…</div>
+            </td>
+            <td><span class="badge badge-${p.language?.startsWith('zh') ? 'zh' : 'en'}">${p.language || 'en'}</span></td>
+            <td>${p.category ? `<span class="tag-pill">${esc(p.category.name)}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+            <td><span class="badge badge-${p.status}">${p.status}</span></td>
+            <td style="color:var(--muted);font-size:12px;font-family:var(--mono)">${fmtDate(p.created_at)}</td>
+            ${showCheckbox ? `
+            <td>
+              <div class="action-btns">
+                <button class="icon-btn" title="View" onclick="openPrompt(${p.id})">👁</button>
+                <button class="icon-btn approve" title="Approve" onclick="reviewPrompt(${p.id},'approve')">✓</button>
+                <button class="icon-btn reject"  title="Reject"  onclick="reviewPrompt(${p.id},'reject')">✕</button>
+                <button class="icon-btn publish" title="Publish" onclick="publishOne(${p.id})">🚀</button>
+                <button class="icon-btn" title="Re-process AI" onclick="retranslate(${p.id})">🤖</button>
+              </div>
+            </td>` : ''}
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+}
+
+function renderPagination(total, page, pageSize) {
+  const totalPages = Math.ceil(total / pageSize) || 1;
+  const start = (page - 1) * pageSize + 1;
+  const end   = Math.min(page * pageSize, total);
+  return `
+    <div class="pagination">
+      <div class="pagination-info">Showing ${start}–${end} of ${total}</div>
+      <div class="page-btns">
+        <button class="page-btn" onclick="changePage(${page - 1})" ${page <= 1 ? 'disabled' : ''}>‹</button>
+        ${Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+          const p = i + 1;
+          return `<button class="page-btn ${p === page ? 'active' : ''}" onclick="changePage(${p})">${p}</button>`;
+        }).join('')}
+        <button class="page-btn" onclick="changePage(${page + 1})" ${page >= totalPages ? 'disabled' : ''}>›</button>
+      </div>
+    </div>`;
+}
+
+function changePage(p) { currentPage = p; loadPrompts(); }
+
+// ── Scrape logs ──────────────────────────────────────────────────────────────
+async function loadLogs() {
+  const logs = await api('/admin/scrape-logs?limit=20');
+  if (!Array.isArray(logs) || !logs.length) {
+    document.getElementById('logsTable').innerHTML =
+      '<div style="padding:40px;text-align:center;color:var(--muted);">No scrape jobs found.</div>';
+    return;
+  }
+  const statusIcon = { running: '⏳', success: '✅', failed: '❌', partial: '⚠️' };
+  const statusCls  = { running: 'log-status-run', success: 'log-status-ok', failed: 'log-status-fail', partial: 'log-status-part' };
+
+  document.getElementById('logsTable').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Target URL</th><th>Status</th>
+          <th>Pages</th><th>Found</th><th>New</th><th>Dup</th>
+          <th>Started</th><th>Duration</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${logs.map(l => {
+          const dur = l.finished_at
+            ? Math.round((new Date(l.finished_at) - new Date(l.started_at)) / 1000) + 's'
+            : '…';
+          return `
+            <tr>
+              <td style="font-family:var(--mono);color:var(--muted)">${l.id}</td>
+              <td style="font-family:var(--mono);font-size:12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.target_url)}</td>
+              <td class="${statusCls[l.status]}">${statusIcon[l.status]} ${l.status}</td>
+              <td class="mini-stat">${l.pages_scraped}</td>
+              <td class="mini-stat">${l.items_found}</td>
+              <td class="mini-stat" style="color:var(--green)">${l.items_new}</td>
+              <td class="mini-stat" style="color:var(--muted)">${l.items_dup}</td>
+              <td style="font-size:12px;color:var(--muted);font-family:var(--mono)">${fmtDate(l.started_at)}</td>
+              <td style="font-family:var(--mono);font-size:12px">${dur}</td>
+            </tr>
+            ${l.error_message ? `<tr><td colspan="9" style="font-size:12px;color:var(--red);padding:4px 16px 12px;font-family:var(--mono)">⚠ ${esc(l.error_message)}</td></tr>` : ''}
+          `;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── Categories ────────────────────────────────────────────────────────────────
+async function loadCategories() {
+  // Categories come embedded in prompts; mock here
+  const cats = ['Writing', 'Coding', 'Design', 'Marketing', 'Education', 'Creative', 'Development', 'Data'].map((n, i) => ({
+    id: i + 1, name: n, slug: n.toLowerCase(), count: Math.floor(Math.random() * 20 + 1)
+  }));
+  document.getElementById('catTable').innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>Slug</th><th>Prompts</th></tr></thead>
+      <tbody>
+        ${cats.map(c => `
+          <tr>
+            <td style="color:var(--muted);font-family:var(--mono)">${c.id}</td>
+            <td style="font-weight:600">${esc(c.name)}</td>
+            <td><span class="tag-pill">${esc(c.slug)}</span></td>
+            <td style="font-family:var(--mono)">${c.count}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── Prompt detail modal ───────────────────────────────────────────────────────
+async function openPrompt(id) {
+  currentPromptId = id;
+  const data = await api('/admin/prompts?page_size=100');
+  const p = (data.items || []).find(x => x.id === id) || getMockData('/prompts').items[0];
+  if (!p) return;
+
+  document.getElementById('modalTitle').textContent  = p.title;
+  document.getElementById('modalSource').textContent = p.source_url;
+  document.getElementById('modalEnhanced').textContent = p.enhanced_prompt || p.original_prompt || '—';
+  document.getElementById('modalSeoTitle').textContent  = p.seo_title || '—';
+
+  document.getElementById('modalMeta').innerHTML = `
+    <span class="badge badge-${p.language?.startsWith('zh') ? 'zh' : 'en'}">${p.language || 'en'}</span>
+    <span class="badge badge-${p.status}">${p.status}</span>
+    ${p.is_published ? '<span class="badge" style="background:rgba(34,211,165,0.12);color:var(--green)">published</span>' : ''}
+  `;
+
+  if (p.translated_prompt) {
+    document.getElementById('modalTranslated').style.display = '';
+    document.getElementById('modalTranslatedText').textContent = p.translated_prompt;
+  } else {
+    document.getElementById('modalTranslated').style.display = 'none';
+  }
+
+  document.getElementById('modalTags').innerHTML =
+    (p.tags || []).map(t => `<span class="tag-pill">${esc(t.name)}</span>`).join('') || '<span style="color:var(--muted)">—</span>';
+
+  document.getElementById('modalActions').innerHTML = `
+    <button class="btn btn-success" onclick="reviewPrompt(${p.id},'approve');closeModal('promptModal')">✓ Approve</button>
+    <button class="btn btn-danger"  onclick="reviewPrompt(${p.id},'reject');closeModal('promptModal')">✕ Reject</button>
+    <button class="btn btn-primary" onclick="publishOne(${p.id});closeModal('promptModal')">🚀 Publish</button>
+    <button class="btn btn-ghost"   onclick="retranslate(${p.id})">🤖 Re-process AI</button>
+  `;
+
+  document.getElementById('promptModal').classList.add('open');
+}
+
+// ── Admin actions ─────────────────────────────────────────────────────────────
+async function reviewPrompt(id, action) {
+  await api(`/admin/prompts/${id}/review`, {
+    method: 'POST',
+    body: JSON.stringify({ action, reviewed_by: 'admin' })
+  });
+  toast(`Prompt ${action}d`, action === 'approve' ? 'success' : 'error');
+  loadPrompts();
+}
+
+async function publishOne(id) {
+  await api(`/admin/publish/${id}`, { method: 'POST' });
+  toast('Prompt published 🚀', 'success');
+  loadPrompts();
+}
+
+async function retranslate(id) {
+  toast('Running AI pipeline…', 'info');
+  await api(`/translate/${id}`, { method: 'POST' });
+  toast('AI processing complete ✓', 'success');
+  loadPrompts();
+}
+
+function toggleAll(cb) {
+  document.querySelectorAll('input[type="checkbox"][value]').forEach(el => {
+    el.checked = cb.checked;
+    const id = parseInt(el.value);
+    cb.checked ? selectedIds.add(id) : selectedIds.delete(id);
+  });
+}
+
+function toggleSelect(id, cb) {
+  cb.checked ? selectedIds.add(id) : selectedIds.delete(id);
+}
+
+async function bulkPublish() {
+  if (!selectedIds.size) { toast('Select prompts first', 'error'); return; }
+  const res = await api('/admin/publish/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ prompt_ids: [...selectedIds] })
+  });
+  toast(res.message || 'Bulk published!', 'success');
+  selectedIds.clear();
+  loadPrompts();
+}
+
+async function bulkReject() {
+  if (!selectedIds.size) { toast('Select prompts first', 'error'); return; }
+  await Promise.all([...selectedIds].map(id => reviewPrompt(id, 'reject')));
+  selectedIds.clear();
+  loadPrompts();
+}
+
+// ── Scrape trigger ────────────────────────────────────────────────────────────
+async function triggerScrape() {
+  const url      = document.getElementById('scrapeUrl').value;
+  const maxPages = document.getElementById('maxPages').value;
+  if (!url) { toast('Enter a URL first', 'error'); return; }
+  await api('/scrape', { method: 'POST', body: JSON.stringify({ url, max_pages: parseInt(maxPages) }) });
+  toast('Scrape job queued! Check Scrape Jobs for progress.', 'info');
+}
+
+async function triggerScrapeModal() {
+  const url      = document.getElementById('modalScrapeUrl').value;
+  const maxPages = document.getElementById('modalMaxPages').value;
+  if (!url) { toast('Enter a URL first', 'error'); return; }
+
+  document.getElementById('scrapeProgress').style.display = '';
+  document.getElementById('scrapeStatus').textContent = 'Queuing scrape job…';
+
+  await api('/scrape', { method: 'POST', body: JSON.stringify({ url, max_pages: parseInt(maxPages) }) });
+
+  // Animate progress bar (simulated — real progress needs websockets)
+  let pct = 0;
+  const bar = document.getElementById('progressBar');
+  const int = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 8, 90);
+    bar.style.width = pct + '%';
+    document.getElementById('scrapeStatus').textContent = `Scraping… ${Math.round(pct)}%`;
+    if (pct >= 90) clearInterval(int);
+  }, 600);
+
+  toast('Scrape job started!', 'success');
+  setTimeout(() => {
+    clearInterval(int);
+    bar.style.width = '100%';
+    document.getElementById('scrapeStatus').textContent = 'Job queued ✓ — check Scrape Jobs for updates.';
+  }, 8000);
+}
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadPrompts, 400);
+}
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+function saveSettings() {
+  API_BASE = document.getElementById('apiBaseInput').value.trim();
+  localStorage.setItem('api_base', API_BASE);
+  toast('Settings saved', 'success');
+}
+
+// ── Modal helpers ─────────────────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// ── Toast notifications ───────────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const el    = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icons[type]}</span>${esc(msg)}`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' });
+}
+
+function loadAll() {
+  loadDashboard();
+  toast('Refreshed', 'info');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
